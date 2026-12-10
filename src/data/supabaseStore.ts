@@ -27,7 +27,7 @@ const productFromRow = (row: Record<string, unknown>): InventoryProduct => {
   return {
     id: Number(row.id),
     name: String(row.name),
-    sku: String(row.sku),
+    sku: String(row.sku ?? ""),
     brand: String(row.brand),
     type: row.product_type as Product["type"],
     gender: row.gender as Product["gender"],
@@ -45,13 +45,18 @@ const productFromRow = (row: Record<string, unknown>): InventoryProduct => {
     isNew: Boolean(row.is_new),
     isSale: Boolean(row.is_sale),
     status: stock === 0 ? "Out of Stock" : stock < 10 ? "Low Stock" : "Active",
-    sales: Number(row.units_sold),
+    sales: Number(row.units_sold ?? 0),
     isActive: Boolean(row.is_active),
   }
 }
 
 export const fetchProducts = async (includeInactive = false) => {
-  let query = client().from("products").select("*").order("id")
+  const storefrontFields =
+    "id,name,brand,product_type,gender,price,original_price,stock,image_url,colors,sizes,rating,reviews,badge,badge_color,is_new,is_sale,is_active"
+  let query = client()
+    .from("products")
+    .select(includeInactive ? "*" : storefrontFields)
+    .order("id")
   if (!includeInactive) query = query.eq("is_active", true)
   const { data, error } = await query
   getError(error, "Unable to load products")

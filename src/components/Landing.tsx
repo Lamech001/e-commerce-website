@@ -43,6 +43,7 @@ interface LandingProps {
 
 const ACCENT = "#2563eb"
 const DARK = "#0f172a"
+const PRODUCTS_PER_PAGE = 12
 const HERO_PHOTOS = [
   { src: friendsPhoto, alt: "Friends wearing stylish outfits together" },
   { src: workwearPhoto, alt: "Three models in fashionable workwear" },
@@ -104,6 +105,7 @@ export default function Landing({ onViewChange }: LandingProps) {
   const [checkoutError, setCheckoutError] = useState("")
   const [selectedPriceRanges, setSelectedPriceRanges] = useState<string[]>([])
   const [selectedBrands, setSelectedBrands] = useState<string[]>([])
+  const [currentPage, setCurrentPage] = useState(1)
   const [storeProducts, setStoreProducts] = useState<Product[]>([])
   const [storeLoadError, setStoreLoadError] = useState("")
   const [isLoadingProducts, setIsLoadingProducts] = useState(true)
@@ -239,8 +241,17 @@ export default function Landing({ onViewChange }: LandingProps) {
     { id: "2000+", label: "Over KSh 2,000", min: 2000, max: Infinity },
   ]
   const availableBrands = Array.from(
-    new Set(storeProducts.map((product) => product.brand)),
-  ).sort()
+    new Map(
+      storeProducts
+        .map((product) => product.brand.trim())
+        .filter(Boolean)
+        .map((brand) => [brand.toLocaleLowerCase(), brand]),
+    ).values(),
+  ).sort((a, b) => a.localeCompare(b))
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, activeCat, sortBy, selectedBrands, selectedPriceRanges])
 
   const showToast = (msg: string) => {
     setToast(msg)
@@ -450,7 +461,12 @@ export default function Landing({ onViewChange }: LandingProps) {
         p.name.toLowerCase().includes(s) ||
         p.brand.toLowerCase().includes(s)
       const matchBrand =
-        selectedBrands.length === 0 || selectedBrands.includes(p.brand)
+        selectedBrands.length === 0 ||
+        selectedBrands.some(
+          (brand) =>
+            brand.trim().toLocaleLowerCase() ===
+            p.brand.trim().toLocaleLowerCase(),
+        )
       const matchPrice =
         selectedPriceRanges.length === 0 ||
         selectedPriceRanges.some((rangeId) => {
@@ -489,6 +505,27 @@ export default function Landing({ onViewChange }: LandingProps) {
       if (sortBy === "rating") return b.rating - a.rating
       return 0
     })
+  const pageCount = Math.ceil(filtered.length / PRODUCTS_PER_PAGE)
+  const pagedProducts = filtered.slice(
+    (currentPage - 1) * PRODUCTS_PER_PAGE,
+    currentPage * PRODUCTS_PER_PAGE,
+  )
+  const firstPageNumber = Math.max(
+    1,
+    Math.min(currentPage - 2, pageCount - 4),
+  )
+  const visiblePageNumbers = Array.from(
+    { length: Math.min(pageCount, 5) },
+    (_, index) => firstPageNumber + index,
+  )
+
+  const goToPage = (page: number) => {
+    setCurrentPage(page)
+    document.getElementById("store-products")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    })
+  }
 
   const activeCatLabel =
     navCategories.find((c) => c.id === activeCat)?.label || "All Products"
@@ -1002,7 +1039,11 @@ export default function Landing({ onViewChange }: LandingProps) {
                 >
                   <input
                     type="checkbox"
-                    checked={selectedBrands.includes(brand)}
+                    checked={selectedBrands.some(
+                      (selectedBrand) =>
+                        selectedBrand.trim().toLocaleLowerCase() ===
+                        brand.toLocaleLowerCase(),
+                    )}
                     onChange={() =>
                       setSelectedBrands((current) =>
                         current.includes(brand)
@@ -1352,14 +1393,16 @@ export default function Landing({ onViewChange }: LandingProps) {
             </div>
           ) : (
             <div
+              id="store-products"
               className="store-product-grid"
               style={{
                 display: "grid",
                 gridTemplateColumns: `repeat(${gridView}, 1fr)`,
                 gap: 18,
+                scrollMarginTop: 150,
               }}
             >
-              {filtered.map((product) => (
+              {pagedProducts.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
@@ -1369,6 +1412,54 @@ export default function Landing({ onViewChange }: LandingProps) {
                 />
               ))}
             </div>
+          )}
+          {!isLoadingProducts && pageCount > 1 && (
+            <nav
+              aria-label="Product pages"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                flexWrap: "wrap",
+                marginTop: 24,
+                padding: "14px 0",
+                borderTop: "1px solid #e2e8f0",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => goToPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  aria-label="Previous page"
+                  style={pageButtonStyle(currentPage === 1)}
+                >
+                  Previous
+                </button>
+                {visiblePageNumbers.map((page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => goToPage(page)}
+                    aria-label={`Page ${page}`}
+                    aria-current={currentPage === page ? "page" : undefined}
+                    style={pageButtonStyle(false, currentPage === page)}
+                  >
+                    {page}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => goToPage(currentPage + 1)}
+                  disabled={currentPage === pageCount}
+                  aria-label="Next page"
+                  style={pageButtonStyle(currentPage === pageCount)}
+                >
+                  Next
+                </button>
+              </div>
+            </nav>
           )}
         </main>
       </div>
@@ -2850,6 +2941,19 @@ interface CardProps {
   onQuickView: () => void
 }
 
+const pageButtonStyle = (disabled: boolean, active = false) => ({
+  minWidth: 36,
+  height: 36,
+  padding: "0 10px",
+  border: `1px solid ${active ? ACCENT : "#e2e8f0"}`,
+  borderRadius: 6,
+  background: active ? ACCENT : "#fff",
+  color: active ? "#fff" : disabled ? "#cbd5e1" : "#475569",
+  fontSize: 13,
+  fontWeight: active ? 700 : 500,
+  cursor: disabled ? "not-allowed" : "pointer",
+})
+
 function ProductCard({
   product,
   inWishlist,
@@ -2929,6 +3033,8 @@ function ProductCard({
             <img
               src={product.image}
               alt={product.name}
+              loading="lazy"
+              decoding="async"
               onLoad={() => setImageLoaded(true)}
               onError={() => setImageFailed(true)}
               style={{
