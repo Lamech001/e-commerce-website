@@ -81,6 +81,8 @@ const getSavedCheckoutDetails = (): Record<string, string> => {
 
 export default function Landing({ onViewChange }: LandingProps) {
   const [heroPhotoIndex, setHeroPhotoIndex] = useState(0)
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true)
+  const lastScrollY = useRef(0)
   const [search, setSearch] = useState("")
   const [activeCat, setActiveCat] = useState("all")
   const [sortBy, setSortBy] = useState("featured")
@@ -122,6 +124,24 @@ export default function Landing({ onViewChange }: LandingProps) {
     useState<StorefrontPromotion[]>([])
   const [promotionLoadError, setPromotionLoadError] = useState("")
   const [arePromotionsLoading, setArePromotionsLoading] = useState(true)
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY
+      const scrollDifference = currentScrollY - lastScrollY.current
+
+      if (currentScrollY <= 100) {
+        setIsHeaderVisible(true)
+      } else if (Math.abs(scrollDifference) > 4) {
+        setIsHeaderVisible(scrollDifference < 0)
+      }
+
+      lastScrollY.current = currentScrollY
+    }
+
+    window.addEventListener("scroll", handleScroll, { passive: true })
+    return () => window.removeEventListener("scroll", handleScroll)
+  }, [])
 
   useEffect(() => {
     for (const { src } of HERO_PHOTOS) {
@@ -570,6 +590,8 @@ export default function Landing({ onViewChange }: LandingProps) {
           position: "sticky",
           top: 0,
           zIndex: 100,
+          transform: isHeaderVisible ? "translateY(0)" : "translateY(-100%)",
+          transition: "transform 0.25s ease",
         }}
       >
         {/* Announcement */}
@@ -859,8 +881,9 @@ export default function Landing({ onViewChange }: LandingProps) {
             background: "#fff",
             borderRight: "1px solid #e2e8f0",
             position: "sticky",
-            top: 130,
-            height: "calc(100vh - 130px)",
+            top: isHeaderVisible ? 130 : 0,
+            height: isHeaderVisible ? "calc(100vh - 130px)" : "100vh",
+            transition: "width 0.25s ease, top 0.25s ease",
             overflowY: "auto",
           }}
         >
@@ -1464,52 +1487,16 @@ export default function Landing({ onViewChange }: LandingProps) {
         </main>
       </div>
 
-      {/* Trust Strip + Footer */}
-      <footer style={{ background: DARK, color: "#64748b", marginTop: 64 }}>
-        <div style={{ borderBottom: "1px solid #1e293b", padding: "20px 0" }}>
-          <div
-            style={{
-              maxWidth: 1400,
-              margin: "0 auto",
-              padding: "0 28px",
-              display: "flex",
-              justifyContent: "center",
-              gap: 56,
-              flexWrap: "wrap",
-            }}
-          >
-            {[
-              [Truck, "Free delivery around CBD"],
-              [RefreshCw, "30-day returns"],
-              [Shield, "Secure checkout"],
-              [Package, "Live order tracking"],
-            ].map(([Icon, label]) => (
-              <div
-                key={label as string}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  color: "#94a3b8",
-                  fontSize: 13,
-                  fontWeight: 500,
-                }}
-              >
-                <Icon size={16} style={{ color: "#60a5fa" }} />
-                {label as string}
-              </div>
-            ))}
-          </div>
-        </div>
+      <footer style={{ background: DARK, color: "#64748b", marginTop: 40 }}>
         <div
           className="store-footer-grid"
           style={{
             maxWidth: 1400,
             margin: "0 auto",
-            padding: "40px 28px 24px",
+            padding: "24px 28px 18px",
             display: "grid",
-            gridTemplateColumns: "2fr 1fr 1fr 1fr",
-            gap: 40,
+            gridTemplateColumns: "2fr 1fr",
+            gap: 24,
           }}
         >
           <div>
@@ -1517,102 +1504,77 @@ export default function Landing({ onViewChange }: LandingProps) {
               style={{
                 fontFamily: "Plus Jakarta Sans, sans-serif",
                 fontWeight: 800,
-                fontSize: 20,
+                fontSize: 18,
                 color: "#fff",
-                marginBottom: 10,
+                marginBottom: 6,
               }}
             >
               nelz<span style={{ color: "#60a5fa" }}>collections</span>
             </div>
             <p
               style={{
-                fontSize: 13.5,
-                lineHeight: 1.8,
+                fontSize: 13,
+                lineHeight: 1.6,
                 maxWidth: 260,
-                margin: "0 0 20px",
+                margin: 0,
               }}
             >
               Premium fashion for every lifestyle. Curated clothes, shoes and
               bags from the world's best brands.
             </p>
           </div>
-          {[
-            [
-              "Shop",
-              ["Women", "Men", "Kids", "New Arrivals", "Sale", "Bags", "Shoes"],
-            ],
-            [
-              "Help",
-              ["Size Guide", "Track Order", "Returns", "Contact Us", "FAQs"],
-            ],
-            [
-              "Company",
-              ["About Us", "Careers", "Press", "Sustainability", "Privacy"],
-            ],
-          ].map(([title, links]) => (
-            <div key={title as string}>
-              <h4
-                style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.1em",
-                  color: "#e2e8f0",
-                  margin: "0 0 14px",
-                }}
-              >
-                {title as string}
-              </h4>
-              {(links as string[]).map((link) => (
-                <a
-                  key={link}
-                  href="#"
-                  style={{
-                    display: "block",
-                    fontSize: 13,
-                    color: "#64748b",
-                    textDecoration: "none",
-                    marginBottom: 7,
-                    transition: "color 0.15s",
-                  }}
-                  onMouseEnter={(e) =>
-                    ((e.target as HTMLElement).style.color = "#93c5fd")
-                  }
-                  onMouseLeave={(e) =>
-                    ((e.target as HTMLElement).style.color = "#64748b")
-                  }
-                >
-                  {link}
-                </a>
-              ))}
+          <div>
+            <h4
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "#e2e8f0",
+                margin: "0 0 10px",
+              }}
+            >
+              Shop
+            </h4>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px" }}>
+              {["Women", "Men", "Kids", "New Arrivals", "Sale", "Bags", "Shoes"].map(
+                (link) => (
+                  <a
+                    key={link}
+                    href="#"
+                    style={{
+                      fontSize: 13,
+                      color: "#94a3b8",
+                      textDecoration: "none",
+                    }}
+                  >
+                    {link}
+                  </a>
+                ),
+              )}
             </div>
-          ))}
-        </div>
-        <div
-          style={{
-            borderTop: "1px solid #1e293b",
-            padding: "16px 28px",
-            maxWidth: 1400,
-            margin: "0 auto",
-            display: "flex",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
-        >
-          <span style={{ fontSize: 12 }}>
-            © 2026 Nelzcollections. All rights reserved.
-          </span>
+          </div>
         </div>
         <div
           style={{
             borderTop: "1px solid #1e293b",
             padding: "12px 28px",
-            textAlign: "center",
+            maxWidth: 1400,
+            margin: "0 auto",
+            display: "flex",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 8,
             fontSize: 12,
           }}
         >
-          Designed &amp; Developed by Lamech001, Tel:+254798868512.
+          <span>© 2026 Nelzcollections. All rights reserved.</span>
+          <span>
+            Designed &amp; Developed by Lamech001 ·{" "}
+            <a href="mailto:kosgeilamech@gmail.com" style={{ color: "#94a3b8" }}>
+              kosgeilamech@gmail.com
+            </a>
+          </span>
         </div>
       </footer>
 
