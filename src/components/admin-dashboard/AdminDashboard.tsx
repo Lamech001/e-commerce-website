@@ -167,6 +167,7 @@ export default function AdminDashboard({ onViewChange, authError }: Props) {
   const [newProdImageName, setNewProdImageName] = useState("")
   const [isProcessingProductImage, setIsProcessingProductImage] =
     useState(false)
+  const [isSavingProduct, setIsSavingProduct] = useState(false)
   const [addError, setAddError] = useState("")
   const [editingProductId, setEditingProductId] = useState<number | null>(null)
   const [showPromoForm, setShowPromoForm] = useState(false)
@@ -271,7 +272,7 @@ export default function AdminDashboard({ onViewChange, authError }: Props) {
   ]
 
   const saveProduct = async () => {
-    if (isProcessingProductImage) return
+    if (isProcessingProductImage || isSavingProduct) return
     if (
       !newProd.name.trim() ||
       !newProd.price ||
@@ -347,6 +348,7 @@ export default function AdminDashboard({ onViewChange, authError }: Props) {
       isSale: newProd.isSale,
       isActive: existing?.isActive ?? true,
     }
+    setIsSavingProduct(true)
     try {
       const saved = await saveProductRemote(savedProduct)
       setProducts((current) =>
@@ -367,6 +369,8 @@ export default function AdminDashboard({ onViewChange, authError }: Props) {
           : "Could not save product to Supabase."
       setAddError(message)
       setAdminNotice(message)
+    } finally {
+      setIsSavingProduct(false)
     }
   }
   const deleteProd = async (id: number) => {
@@ -1450,22 +1454,31 @@ export default function AdminDashboard({ onViewChange, authError }: Props) {
                     </p>
                   )}
                   <button
+                    type="button"
                     onClick={saveProduct}
-                    disabled={isProcessingProductImage}
+                    disabled={isProcessingProductImage || isSavingProduct}
                     style={{
                       padding: "9px 22px",
-                      background: isProcessingProductImage ? "#94a3b8" : ACCENT,
+                      background:
+                        isProcessingProductImage || isSavingProduct
+                          ? "#94a3b8"
+                          : ACCENT,
                       color: "#fff",
                       border: "none",
                       borderRadius: 8,
                       fontSize: 13.5,
                       fontWeight: 800,
-                      cursor: isProcessingProductImage ? "wait" : "pointer",
+                      cursor:
+                        isProcessingProductImage || isSavingProduct
+                          ? "wait"
+                          : "pointer",
                     }}
                   >
                     {isProcessingProductImage
                       ? "Processing photo…"
-                      : "Add Product"}
+                      : isSavingProduct
+                        ? "Saving…"
+                        : "Add Product"}
                   </button>
                 </div>
               )}
@@ -2077,26 +2090,35 @@ export default function AdminDashboard({ onViewChange, authError }: Props) {
                                     </p>
                                   )}
                                   <button
+                                    type="button"
                                     onClick={saveProduct}
-                                    disabled={isProcessingProductImage}
+                                    disabled={
+                                      isProcessingProductImage || isSavingProduct
+                                    }
                                     style={{
                                       padding: "9px 22px",
-                                      background: isProcessingProductImage
-                                        ? "#94a3b8"
-                                        : ACCENT,
+                                      background:
+                                        isProcessingProductImage ||
+                                        isSavingProduct
+                                          ? "#94a3b8"
+                                          : ACCENT,
                                       color: "#fff",
                                       border: "none",
                                       borderRadius: 8,
                                       fontSize: 13.5,
                                       fontWeight: 800,
-                                      cursor: isProcessingProductImage
-                                        ? "wait"
-                                        : "pointer",
+                                      cursor:
+                                        isProcessingProductImage ||
+                                        isSavingProduct
+                                          ? "wait"
+                                          : "pointer",
                                     }}
                                   >
                                     {isProcessingProductImage
                                       ? "Processing photo…"
-                                      : "Save Changes"}
+                                      : isSavingProduct
+                                        ? "Saving…"
+                                        : "Save Changes"}
                                   </button>
                                 </div>
                               </td>
