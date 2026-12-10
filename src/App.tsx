@@ -10,6 +10,19 @@ const AdminLogin = lazy(() => import("./components/admin-dashboard/AdminLogin"))
 type View = "landing" | "customer" | "admin"
 type AdminAuthStatus = "checking" | "signed-out" | "authorized"
 
+const viewFromPath = (): View => {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/"
+  if (path === "/admin" || path.startsWith("/admin/")) return "admin"
+  if (path === "/account" || path.startsWith("/account/")) return "customer"
+  return "landing"
+}
+
+const pathForView: Record<View, string> = {
+  landing: "/",
+  customer: "/account",
+  admin: "/admin",
+}
+
 function PageLoading() {
   return (
     <div
@@ -29,10 +42,16 @@ function PageLoading() {
 }
 
 export default function App() {
-  const [view, setView] = useState<View>("landing")
+  const [view, setView] = useState<View>(viewFromPath)
   const [adminAuthStatus, setAdminAuthStatus] =
     useState<AdminAuthStatus>("checking")
   const [authError, setAuthError] = useState("")
+
+  useEffect(() => {
+    const handlePopState = () => setView(viewFromPath())
+    window.addEventListener("popstate", handlePopState)
+    return () => window.removeEventListener("popstate", handlePopState)
+  }, [])
 
   useEffect(() => {
     const client = supabase
@@ -91,6 +110,14 @@ export default function App() {
   const handleViewChange = (v: string) => {
     const client = supabase
     if (v === "landing" || v === "customer" || v === "admin") {
+      const navigate = (nextView: View) => {
+        const nextPath = pathForView[nextView]
+        if (window.location.pathname !== nextPath) {
+          window.history.pushState({}, "", nextPath)
+        }
+        setView(nextView)
+      }
+
       if (
         view === "admin" &&
         v !== "admin" &&
@@ -105,11 +132,11 @@ export default function App() {
           }
           setAuthError("")
           setAdminAuthStatus("signed-out")
-          setView(v)
+          navigate(v)
         })()
         return
       }
-      setView(v)
+      navigate(v)
     }
   }
 
