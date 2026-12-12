@@ -220,8 +220,7 @@ export default function AdminLogin({
             lineHeight: 1.6,
           }}
         >
-          Only users added in Supabase Authentication can access Admin. Public
-          sign-up is disabled; new Auth users are granted the Admin role.
+          Only users added in Backend Authentication can access Admin.
         </p>
       </form>
     </main>
